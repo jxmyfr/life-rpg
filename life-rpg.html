@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Life RPG Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a1a;--bg2:#12122a;--bg3:#1a1a3a;
+  --border:#2a2a5a;--border2:#3a3a7a;
+  --txt:#e8e8ff;--txt2:#9090c0;--txt3:#5050a0;--txt4:#3a3a70;
+  --purple:#7F77DD;--purple-d:#534AB7;--purple-dd:#3C3489;--purple-l:#AFA9EC;--purple-ll:#EEEDFE;
+  --teal:#1D9E75;--teal-d:#0F6E56;--teal-l:#5DCAA5;
+  --gold:#EF9F27;--gold-d:#BA7517;--gold-dd:#854F0B;--gold-l:#FAC775;
+  --red:#E24B4A;--red-d:#A32D2D;--red-l:#F09595;
+  --coral-d:#993C1D;
+}
+html,body{background:var(--bg);color:var(--txt);font-family:'Courier New',monospace;min-height:100vh}
+body{padding:0}
+.rpg{background:var(--bg);padding:1rem;max-width:700px;margin:0 auto;position:relative}
+
+.hud{display:flex;align-items:center;gap:8px;margin-bottom:.75rem;flex-wrap:wrap}
+.hud-title{font-size:15px;font-weight:500;color:var(--purple-l);letter-spacing:3px;text-transform:uppercase}
+.hud-lv{background:var(--purple-dd);border:1px solid var(--purple);padding:3px 9px;font-size:12px;color:var(--purple-ll);letter-spacing:2px}
+.hud-xp{font-size:10px;color:var(--gold-l);letter-spacing:1px;margin-left:auto}
+.xp-global{height:5px;background:var(--bg3);border:1px solid var(--border);margin-bottom:1rem;overflow:hidden}
+.xp-global-fill{height:100%;background:var(--purple-d);transition:width .6s}
+
+.tabs{display:flex;gap:0;margin-bottom:1rem;border:1px solid var(--border);overflow:hidden}
+.tab{flex:1;padding:7px 2px;font-size:8px;letter-spacing:.5px;text-transform:uppercase;background:var(--bg2);border:none;color:var(--txt3);cursor:pointer;font-family:'Courier New',monospace;text-align:center;border-right:1px solid var(--border);transition:all .15s}
+.tab:last-child{border-right:none}
+.tab.active{background:var(--purple-dd);color:var(--purple-ll)}
+.panel{display:none}.panel.active{display:block}
+
+.sec-label{font-size:9px;color:var(--txt3);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:1rem}
+.stat-box{background:var(--bg2);border:1px solid var(--border);padding:9px 11px}
+.stat-lbl{font-size:9px;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+.stat-val{font-size:20px;font-weight:500}
+.stat-sub{font-size:10px;color:var(--txt3);margin-top:1px}
+.s-purple .stat-lbl{color:var(--purple)}.s-purple .stat-val{color:var(--purple-l)}
+.s-teal .stat-lbl{color:var(--teal)}.s-teal .stat-val{color:var(--teal-l)}
+.s-gold .stat-lbl{color:var(--gold-d)}.s-gold .stat-val{color:var(--gold-l)}
+.s-red .stat-lbl{color:var(--coral-d)}.s-red .stat-val{color:var(--red-l)}
+
+.hp-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.hp-name{font-size:9px;color:var(--txt2);width:95px;text-transform:uppercase;letter-spacing:.5px}
+.hp-bar{flex:1;height:11px;background:var(--bg3);border:1px solid var(--border);overflow:hidden}
+.hp-fill{height:100%;transition:width .5s}
+.hp-num{font-size:9px;color:var(--txt3);min-width:44px;text-align:right}
+
+.quest-list{display:flex;flex-direction:column;gap:5px;margin-bottom:1rem}
+.quest{background:var(--bg2);border:1px solid var(--border);padding:9px 11px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+.quest::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--border)}
+.quest.done{border-color:var(--teal-d);background:#040f0b}
+.quest.done::before{background:var(--teal)}
+.quest.done .quest-name{color:var(--teal-l);text-decoration:line-through;text-decoration-color:var(--teal-d)}
+.quest-icon{font-size:12px;min-width:18px;text-align:center;color:var(--txt3)}
+.quest.done .quest-icon{color:var(--teal)}
+.quest-name{font-size:11px;color:var(--txt);flex:1;line-height:1.3}
+.quest-time{font-size:9px;color:var(--txt4);margin-right:2px}
+.quest-xp{font-size:10px;color:var(--gold-l);white-space:nowrap;font-weight:500}
+
+.log-form{background:var(--bg2);border:1px solid var(--border);padding:11px;margin-bottom:1rem}
+.log-row{display:flex;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap}
+.log-lbl{font-size:10px;color:var(--txt2);min-width:140px;letter-spacing:.5px}
+.log-row input,.log-row select{background:var(--bg3);border:1px solid var(--border);color:var(--txt);font-family:'Courier New',monospace;font-size:11px;padding:5px 8px;outline:none;-webkit-appearance:none}
+.log-row input:focus,.log-row select:focus{border-color:var(--purple)}
+
+.rpg-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--purple-l);font-family:'Courier New',monospace;font-size:10px;padding:8px 14px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .15s;margin-right:4px;margin-top:4px;-webkit-tap-highlight-color:transparent}
+.rpg-btn:active{background:var(--purple-dd);border-color:var(--purple)}
+.rpg-btn.g{color:var(--gold-l);border-color:var(--gold-dd)}
+.rpg-btn.full{display:block;width:100%;text-align:center;margin-right:0}
+
+.achieve-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:1rem}
+.achieve{background:var(--bg2);border:1px solid var(--border);padding:10px 11px;position:relative;overflow:hidden}
+.achieve.locked{opacity:.3}
+.achieve.unlocked{border-color:var(--gold-dd);background:#0f0800}
+.achieve.unlocked::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--gold)}
+.achieve-icon{font-size:12px;margin-bottom:4px;font-family:'Courier New',monospace}
+.achieve-name{font-size:10px;color:var(--txt2);letter-spacing:.5px;margin-bottom:2px}
+.achieve.unlocked .achieve-name{color:var(--gold-l)}
+.achieve-desc{font-size:9px;color:var(--txt3)}
+.achieve.unlocked .achieve-desc{color:var(--gold-dd)}
+
+.stamina-steps{display:flex;flex-direction:column;gap:5px;margin-bottom:1rem}
+.s-step{display:flex;align-items:center;gap:8px;padding:8px 11px;background:var(--bg2);border:1px solid var(--border);position:relative;overflow:hidden}
+.s-step.done{border-color:var(--teal-d);background:#04100c}
+.s-step.done::before,.s-step.cur::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.s-step.done::before{background:var(--teal)}.s-step.cur::before{background:var(--purple)}
+.s-step.cur{border-color:var(--purple);background:var(--bg3)}
+.s-num{font-size:10px;color:var(--txt3);min-width:14px}
+.s-step.done .s-num{color:var(--teal)}.s-step.cur .s-num{color:var(--purple-l)}
+.s-lbl{flex:1;font-size:11px;color:var(--txt2)}
+.s-step.done .s-lbl{color:var(--teal-l)}.s-step.cur .s-lbl{color:var(--purple-l)}
+.s-min{font-size:11px;color:var(--gold-l)}
+.s-badge{font-size:8px;padding:2px 6px;letter-spacing:1px;background:var(--purple-dd);color:var(--purple-ll)}
+
+.streak-row{display:flex;gap:4px;margin-bottom:1rem;flex-wrap:wrap}
+.s-day{width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:10px;border:1px solid var(--border);background:var(--bg2);color:var(--txt3)}
+.s-day.done{border-color:var(--teal-d);background:#04100c;color:var(--teal-l)}
+.s-day.today{border-color:var(--purple);color:var(--purple-l)}
+
+.chart-bars{display:flex;align-items:flex-end;gap:3px;height:110px;padding:0 0 20px;position:relative;margin-bottom:1rem}
+.chart-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;height:100%}
+.chart-bar{width:100%;position:absolute;bottom:20px;min-height:2px;transition:height .5s}
+.chart-lbl{position:absolute;bottom:0;font-size:9px;color:var(--txt3);text-align:center;width:100%}
+.chart-val{position:absolute;top:-13px;font-size:8px;color:var(--txt2);text-align:center;width:100%}
+
+.gold-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:1rem}
+.gold-box{background:var(--bg2);border:1px solid var(--border);padding:8px;text-align:center}
+.gold-lbl{font-size:8px;color:var(--txt3);letter-spacing:1px;margin-bottom:3px;text-transform:uppercase}
+.gold-val{font-size:14px;font-weight:500}
+.gold-val.inc{color:var(--teal-l)}.gold-val.exp{color:var(--red-l)}.gold-val.bal{color:var(--gold-l)}
+
+.tx-form{background:var(--bg2);border:1px solid var(--border);padding:10px;margin-bottom:8px}
+.tx-form-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.tx-form-row select,.tx-form-row input{background:var(--bg3);border:1px solid var(--border);color:var(--txt);font-family:'Courier New',monospace;font-size:10px;padding:5px 7px;outline:none;flex:1;min-width:60px;-webkit-appearance:none}
+.tx-list-wrap{background:var(--bg2);border:1px solid var(--border);padding:10px;max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tx-item{display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid var(--border);font-size:10px}
+.tx-item:last-child{border-bottom:none}
+.tx-cat{color:var(--txt3);min-width:60px}.tx-note{flex:1;color:var(--txt2)}
+.tx-amt.inc{color:var(--teal-l);font-weight:500}.tx-amt.exp{color:var(--red-l);font-weight:500}
+.tx-del{color:var(--txt4);cursor:pointer;padding:2px 5px;font-size:12px}
+
+.terminal{background:#000;border:1px solid var(--border2);padding:11px;font-size:10px;color:var(--teal-l);min-height:100px;line-height:1.9;white-space:pre-wrap;margin-bottom:8px;font-family:'Courier New',monospace;-webkit-overflow-scrolling:touch;overflow-y:auto;max-height:300px}
+.t-prompt{color:var(--purple)}.t-cursor{animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+.oracle-btns{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.oracle-row{display:flex;gap:5px}
+.oracle-row input{flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--txt);font-family:'Courier New',monospace;font-size:10px;padding:6px 8px;outline:none}
+
+.lvup-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(10,10,26,.96);z-index:100;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.lvup-overlay.show{display:flex}
+.lvup-title{font-size:26px;font-weight:500;color:var(--gold-l);letter-spacing:4px;animation:pulse .6s ease infinite alternate}
+@keyframes pulse{from{opacity:.6}to{opacity:1}}
+.lvup-sub{font-size:12px;color:var(--purple-l);letter-spacing:3px;margin-top:8px;text-transform:uppercase}
+.lvup-particles{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;overflow:hidden}
+.particle{position:absolute;width:4px;height:4px;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(360deg);opacity:0}}
+
+.toast{position:fixed;top:16px;right:16px;background:var(--bg2);border:1px solid var(--border2);padding:8px 13px;font-size:11px;color:var(--gold-l);letter-spacing:1px;z-index:200;animation:fadeInOut 2.5s ease forwards;pointer-events:none;max-width:200px}
+@keyframes fadeInOut{0%{opacity:0;transform:translateY(-8px)}10%{opacity:1;transform:translateY(0)}80%{opacity:1}100%{opacity:0}}
+.xp-pop{position:fixed;font-size:13px;color:var(--gold-l);font-weight:500;letter-spacing:1px;pointer-events:none;animation:xpPop .8s ease forwards;z-index:150}
+@keyframes xpPop{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-30px)}}
+
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.legend span{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--txt3)}
+.leg-dot{width:9px;height:9px;border-radius:1px}
+</style>
+</head>
+<body>
+
+<div class="lvup-overlay" id="lvup-overlay">
+  <div class="lvup-particles" id="lvup-particles"></div>
+  <div class="lvup-title">LEVEL UP!</div>
+  <div class="lvup-sub" id="lvup-sub">PLAYER LEVEL 2</div>
+  <div style="font-size:11px;color:var(--teal-l);margin-top:14px;letter-spacing:2px" id="lvup-xp"></div>
+  <button class="rpg-btn" style="margin-top:20px" onclick="closeLvUp()">CONTINUE &gt;</button>
+</div>
+
+<div class="rpg">
+  <div class="hud">
+    <div class="hud-title">LIFE RPG</div>
+    <div class="hud-lv">LV <span id="lv-num">1</span></div>
+    <div class="hud-xp">XP <span id="xp-num">0</span> / <span id="xp-next">200</span></div>
+  </div>
+  <div class="xp-global"><div class="xp-global-fill" id="xp-bar" style="width:0%"></div></div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('quest',0)">QUEST</button>
+    <button class="tab" onclick="showTab('stats',1)">STATS</button>
+    <button class="tab" onclick="showTab('achieve',2)">ACH</button>
+    <button class="tab" onclick="showTab('read',3)">READ</button>
+    <button class="tab" onclick="showTab('gold',4)">GOLD</button>
+    <button class="tab" onclick="showTab('oracle',5)">AI</button>
+  </div>
+
+  <!-- QUESTS -->
+  <div id="tab-quest" class="panel active">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="sec-label">&gt; today's quests</div>
+      <div style="font-size:11px;color:var(--gold-l)" id="xp-today">+0 XP</div>
+    </div>
+    <div class="quest-list" id="quest-list"></div>
+    <button class="rpg-btn" onclick="showTab('stats',1)">LOG ACTIVITY &gt;</button>
+    <button class="rpg-btn g" onclick="showTab('achieve',2)">ACHIEVEMENTS &gt;</button>
+  </div>
+
+  <!-- STATS -->
+  <div id="tab-stats" class="panel">
+    <div class="sec-label">&gt; character stats</div>
+    <div class="stat-grid">
+      <div class="stat-box s-purple"><div class="stat-lbl">INT · Reading</div><div class="stat-val" id="s-read">0</div><div class="stat-sub">นาทีวันนี้</div></div>
+      <div class="stat-box s-teal"><div class="stat-lbl">WIS · Project</div><div class="stat-val" id="s-proj">0</div><div class="stat-sub">นาทีวันนี้</div></div>
+      <div class="stat-box s-red"><div class="stat-lbl">STR · Exercise</div><div class="stat-val" id="s-ex">0</div><div class="stat-sub">นาทีวันนี้</div></div>
+      <div class="stat-box s-gold"><div class="stat-lbl">CHA · Mood</div><div class="stat-val" id="s-mood">—</div><div class="stat-sub">/ 10</div></div>
+    </div>
+    <div id="hp-bars" style="margin-bottom:1rem"></div>
+    <div class="sec-label">&gt; 7-day chart</div>
+    <div class="legend">
+      <span><span class="leg-dot" style="background:#534AB7"></span>อ่าน</span>
+      <span><span class="leg-dot" style="background:#0F6E56"></span>โปรเจค</span>
+      <span><span class="leg-dot" style="background:#854F0B"></span>ออกกำลังกาย</span>
+    </div>
+    <div class="chart-bars" id="stat-chart"></div>
+    <div class="log-form">
+      <div class="sec-label">&gt; log today</div>
+      <div class="log-row"><label class="log-lbl">INT — อ่านหนังสือ (min)</label><input type="number" id="l-read" min="0" value="0" style="width:70px"></div>
+      <div class="log-row"><label class="log-lbl">WIS — ทำโปรเจค (min)</label><input type="number" id="l-proj" min="0" value="0" style="width:70px"></div>
+      <div class="log-row"><label class="log-lbl">STR — ออกกำลังกาย (min)</label><input type="number" id="l-ex" min="0" value="0" style="width:70px"></div>
+      <div class="log-row"><label class="log-lbl">NOTE — หน้าที่อ่าน</label><input type="number" id="l-pages" min="0" value="0" style="width:70px"></div>
+      <div class="log-row"><label class="log-lbl">CHA — อารมณ์ (1-10)</label><input type="number" id="l-mood" min="1" max="10" value="7" style="width:70px"></div>
+      <div class="log-row"><label class="log-lbl">ZZZ — ชั่วโมงนอน</label><input type="number" id="l-sleep" min="0" max="12" step="0.5" value="7" style="width:70px"></div>
+      <div class="log-row"><label class="log-lbl">♪ ซ้อมดนตรี</label>
+        <select id="l-music" style="width:110px"><option value="no">ไม่ได้ซ้อม</option><option value="yes">ซ้อมแล้ว</option></select>
+      </div>
+      <button class="rpg-btn full" onclick="saveLog()">SAVE &amp; EARN XP &gt;</button>
+    </div>
+  </div>
+
+  <!-- ACHIEVEMENTS -->
+  <div id="tab-achieve" class="panel">
+    <div class="sec-label">&gt; achievement board</div>
+    <div class="achieve-grid" id="achieve-grid"></div>
+  </div>
+
+  <!-- READING -->
+  <div id="tab-read" class="panel">
+    <div class="sec-label">&gt; reading skill tree</div>
+    <div class="stamina-steps" id="skill-tree"></div>
+    <div class="sec-label">&gt; weekly streak</div>
+    <div class="streak-row" id="streak-row"></div>
+    <div style="font-size:10px;color:var(--txt3);margin-bottom:1rem">อ่านครบเป้า 5 วันติดต่อกัน → unlock ระดับถัดไป</div>
+    <div class="sec-label">&gt; reading chart</div>
+    <div class="legend">
+      <span><span class="leg-dot" style="background:#534AB7"></span>นาที</span>
+      <span><span class="leg-dot" style="background:#854F0B"></span>หน้า</span>
+    </div>
+    <div class="chart-bars" id="read-chart"></div>
+  </div>
+
+  <!-- GOLD -->
+  <div id="tab-gold" class="panel">
+    <div class="sec-label">&gt; gold treasury</div>
+    <div class="gold-grid">
+      <div class="gold-box"><div class="gold-lbl">รายรับ</div><div class="gold-val inc" id="g-inc">฿0</div></div>
+      <div class="gold-box"><div class="gold-lbl">รายจ่าย</div><div class="gold-val exp" id="g-exp">฿0</div></div>
+      <div class="gold-box"><div class="gold-lbl">คงเหลือ</div><div class="gold-val bal" id="g-bal">฿0</div></div>
+    </div>
+    <div class="tx-form">
+      <div class="sec-label">&gt; add transaction</div>
+      <div class="tx-form-row">
+        <select id="tx-type"><option value="expense">รายจ่าย</option><option value="income">รายรับ</option></select>
+        <select id="tx-cat"><option>อาหาร</option><option>เดินทาง</option><option>ความบันเทิง</option><option>สุขภาพ</option><option>หนังสือ</option><option>ดนตรี</option><option>เงินเดือน</option><option>รายได้อื่น</option><option>อื่นๆ</option></select>
+      </div>
+      <div class="tx-form-row">
+        <input type="number" id="tx-amt" placeholder="จำนวน (฿)" min="0">
+        <input type="text" id="tx-note" placeholder="บันทึก...">
+      </div>
+      <button class="rpg-btn g" onclick="addTx()">+ ADD GOLD LOG</button>
+    </div>
+    <div class="tx-list-wrap">
+      <div class="sec-label" style="margin-bottom:8px">&gt; transactions</div>
+      <div id="tx-list"><div style="font-size:10px;color:var(--txt3);text-align:center;padding:8px">NO TRANSACTIONS YET</div></div>
+    </div>
+  </div>
+
+  <!-- ORACLE -->
+  <div id="tab-oracle" class="panel">
+    <div class="sec-label">&gt; ai oracle v2.0</div>
+    <div class="terminal" id="terminal">ORACLE v2.0 — LIFE ANALYSIS ENGINE
+<span class="t-prompt">&gt;</span> System ready.
+<span class="t-prompt">&gt;</span> Select mode or enter query.
+<span class="t-cursor">_</span></div>
+    <div class="oracle-btns">
+      <button class="rpg-btn" onclick="runOracle('all')">FULL SCAN</button>
+      <button class="rpg-btn" onclick="runOracle('read')">READING</button>
+      <button class="rpg-btn" onclick="runOracle('gold')">FINANCE</button>
+      <button class="rpg-btn" onclick="runOracle('routine')">ROUTINE</button>
+    </div>
+    <div class="oracle-row">
+      <input type="text" id="oracle-q" placeholder="> enter query..." onkeydown="if(event.key==='Enter')askOracle()">
+      <button class="rpg-btn" onclick="askOracle()">SEND</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTS=[
+  {id:'q1',name:'Wake up & stretch',xp:10,time:'06:00',icon:'*'},
+  {id:'q2',name:'ดื่มน้ำ + warm-up',xp:10,time:'06:15',icon:'~'},
+  {id:'q3',name:'อ่านหนังสือ warm-up session',xp:30,time:'08:30',icon:'@'},
+  {id:'q4',name:'Deep work — โปรเจค',xp:50,time:'09:00',icon:'#'},
+  {id:'q5',name:'อ่านหนังสือ main session',xp:80,time:'13:00',icon:'@'},
+  {id:'q6',name:'ออกกำลังกาย',xp:40,time:'17:00',icon:'+'},
+  {id:'q7',name:'ซ้อมดนตรี (optional)',xp:25,time:'18:30',icon:'>'},
+  {id:'q8',name:'สรุปวัน & บันทึก',xp:20,time:'21:00',icon:'*'},
+];
+const STAMINA=[
+  {level:1,min:15,lbl:'Novice Reader'},
+  {level:2,min:20,lbl:'Apprentice'},
+  {level:3,min:30,lbl:'Scholar'},
+  {level:4,min:45,lbl:'Sage'},
+  {level:5,min:60,lbl:'Archmage'},
+  {level:6,min:90,lbl:'Legendary'},
+];
+const DAYS=['จ','อ','พ','พฤ','ศ','ส','อา'];
+const ACHIEVEMENTS=[
+  {id:'first_log',icon:'[*]',name:'First Blood',desc:'บันทึกครั้งแรก',check:()=>logs.length>=1},
+  {id:'read_15',icon:'[@]',name:'Bookworm I',desc:'อ่าน 15 นาที/วัน',check:()=>logs.some(l=>l.readMin>=15)},
+  {id:'read_30',icon:'[@]',name:'Bookworm II',desc:'อ่าน 30 นาที/วัน',check:()=>logs.some(l=>l.readMin>=30)},
+  {id:'read_60',icon:'[@]',name:'Bookworm III',desc:'อ่าน 60 นาที/วัน',check:()=>logs.some(l=>l.readMin>=60)},
+  {id:'read_7',icon:'[=]',name:'Streak Master',desc:'อ่าน 7 วันติดต่อกัน',check:()=>checkStreak(7)},
+  {id:'proj_90',icon:'[#]',name:'Deep Worker',desc:'โปรเจค 90 นาที/วัน',check:()=>logs.some(l=>l.projMin>=90)},
+  {id:'exercise_5',icon:'[+]',name:'Iron Body',desc:'ออกกำลังกาย 5 วัน',check:()=>logs.filter(l=>l.exMin>=30).length>=5},
+  {id:'music_3',icon:'[>]',name:'Musician',desc:'ซ้อมดนตรี 3 ครั้ง',check:()=>logs.filter(l=>l.music==='yes').length>=3},
+  {id:'lv5',icon:'[!]',name:'Veteran',desc:'ถึง Player Level 5',check:()=>playerLevel()>=5},
+  {id:'full_quest',icon:'[$]',name:'Quest Complete',desc:'ทำ quest ครบวันเดียว',check:()=>Object.keys(questChecks).length>=QUESTS.length},
+  {id:'save_1000',icon:'[G]',name:'Saver',desc:'มีเงินเหลือ ฿1,000',check:()=>getBalance()>=1000},
+  {id:'read_lv3',icon:'[S]',name:'Scholar',desc:'อ่านถึง Reading Lv3',check:()=>readLv>=3},
+];
+
+function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+
+let logs=ld('rpg2_logs',[]);
+let txs=ld('rpg2_txs',[]);
+let readLv=ld('rpg2_rlv',1);
+let totalXP=ld('rpg2_xp',0);
+let prevLv=playerLevel();
+let unlockedAchieves=ld('rpg2_ach',[]);
+
+const today=new Date().toISOString().slice(0,10);
+let questChecks=ld('rpg2_q_'+today,{});
+
+function playerLevel(){return Math.max(1,Math.floor(totalXP/200)+1)}
+function getBalance(){
+  const m=today.slice(0,7);
+  const mt=txs.filter(t=>t.date.startsWith(m));
+  return mt.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0)-mt.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+}
+function checkStreak(n){
+  let streak=0;
+  const lv=STAMINA[Math.min(readLv-1,5)];
+  for(let i=0;i<30;i++){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const key=d.toISOString().slice(0,10);
+    const log=logs.find(l=>l.date===key);
+    if(log&&log.readMin>=lv.min){streak++;if(streak>=n)return true;}
+    else{if(i>0)break;}
+  }
+  return false;
+}
+
+function showTab(id,idx){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  if(id==='stats'){renderStats();renderBarChart('stat-chart',get7Days(),[{key:'readMin',color:'#534AB7'},{key:'projMin',color:'#0F6E56'},{key:'exMin',color:'#854F0B'}]);}
+  if(id==='achieve')renderAchieves();
+  if(id==='read'){renderRead();renderBarChart('read-chart',get7Days(),[{key:'readMin',color:'#534AB7'},{key:'pages',color:'#854F0B'}]);}
+  if(id==='gold')renderGold();
+}
+
+function updateHUD(){
+  const lv=playerLevel();
+  const xpIn=totalXP-(lv-1)*200;
+  document.getElementById('lv-num').textContent=lv;
+  document.getElementById('xp-num').textContent=totalXP;
+  document.getElementById('xp-next').textContent=lv*200;
+  document.getElementById('xp-bar').style.width=Math.min(100,Math.round(xpIn/200*100))+'%';
+}
+
+function showToast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),2600);
+}
+function showXPPop(xp){
+  const pop=document.createElement('div');pop.className='xp-pop';pop.textContent='+'+xp+' XP';
+  pop.style.cssText='top:60px;right:20px;';
+  document.body.appendChild(pop);setTimeout(()=>pop.remove(),900);
+}
+function triggerLvUp(lv){
+  document.getElementById('lvup-sub').textContent='PLAYER LEVEL '+lv+' UNLOCKED';
+  document.getElementById('lvup-xp').textContent='TOTAL XP: '+totalXP;
+  const pc=document.getElementById('lvup-particles');pc.innerHTML='';
+  const cols=['#EF9F27','#AFA9EC','#5DCAA5','#FAC775','#CECBF6'];
+  for(let i=0;i<25;i++){
+    const p=document.createElement('div');p.className='particle';
+    p.style.cssText=`left:${Math.random()*100}%;animation-delay:${Math.random()*.8}s;animation-duration:${1+Math.random()*1.5}s;background:${cols[i%5]}`;
+    pc.appendChild(p);
+  }
+  document.getElementById('lvup-overlay').classList.add('show');
+}
+function closeLvUp(){document.getElementById('lvup-overlay').classList.remove('show');}
+
+function checkAchieves(){
+  let newOnes=[];
+  ACHIEVEMENTS.forEach(a=>{
+    if(!unlockedAchieves.includes(a.id)&&a.check()){
+      unlockedAchieves.push(a.id);newOnes.push(a.name);
+    }
+  });
+  if(newOnes.length){sv('rpg2_ach',unlockedAchieves);newOnes.forEach(n=>setTimeout(()=>showToast('ACHIEVEMENT: '+n+'!'),600));}
+}
+
+function renderQuests(){
+  const list=document.getElementById('quest-list');list.innerHTML='';
+  let earned=0;
+  QUESTS.forEach(q=>{
+    const done=!!questChecks[q.id];if(done)earned+=q.xp;
+    const el=document.createElement('div');el.className='quest'+(done?' done':'');
+    el.innerHTML=`<div class="quest-icon">${q.icon}</div><div class="quest-name">${done?'[DONE] ':'> '}${q.name}</div><div class="quest-time">${q.time}</div><div class="quest-xp">+${q.xp}XP</div>`;
+    el.onclick=()=>toggleQuest(q.id,q.xp,done);
+    list.appendChild(el);
+  });
+  document.getElementById('xp-today').textContent='+'+earned+' XP';
+  updateHUD();
+}
+function toggleQuest(id,xp,wasDone){
+  if(!wasDone){questChecks[id]=true;totalXP+=xp;showXPPop(xp);}
+  else{delete questChecks[id];totalXP=Math.max(0,totalXP-xp);}
+  sv('rpg2_q_'+today,questChecks);sv('rpg2_xp',totalXP);
+  const nl=playerLevel();if(nl>prevLv){triggerLvUp(nl);prevLv=nl;}
+  checkAchieves();renderQuests();
+}
+
+function renderStats(){
+  const log=logs.find(l=>l.date===today)||{};
+  document.getElementById('s-read').textContent=log.readMin||0;
+  document.getElementById('s-proj').textContent=log.projMin||0;
+  document.getElementById('s-ex').textContent=log.exMin||0;
+  document.getElementById('s-mood').textContent=log.mood||'—';
+  const lv=STAMINA[Math.min(readLv-1,5)];
+  const items=[
+    {lbl:'INT · Reading',col:'#534AB7',val:log.readMin||0,max:lv.min},
+    {lbl:'WIS · Project',col:'#0F6E56',val:log.projMin||0,max:120},
+    {lbl:'STR · Exercise',col:'#993C1D',val:log.exMin||0,max:60},
+    {lbl:'ZZZ · Sleep',col:'#185FA5',val:Math.round((log.sleep||0)*10),max:90},
+  ];
+  document.getElementById('hp-bars').innerHTML=items.map(h=>`
+    <div class="hp-row">
+      <div class="hp-name">${h.lbl}</div>
+      <div class="hp-bar"><div class="hp-fill" style="width:${Math.min(100,Math.round(h.val/h.max*100))}%;background:${h.col}"></div></div>
+      <div class="hp-num">${h.lbl.includes('Sleep')?((h.val/10).toFixed(1)+'h'):h.val+'/'+h.max}</div>
+    </div>`).join('');
+}
+
+function get7Days(){
+  const arr=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const key=d.toISOString().slice(0,10);
+    const log=logs.find(l=>l.date===key)||{};
+    const di=d.getDay()===0?6:d.getDay()-1;
+    arr.push({label:DAYS[di],readMin:log.readMin||0,projMin:log.projMin||0,exMin:log.exMin||0,pages:log.pages||0,key});
+  }
+  return arr;
+}
+
+function renderBarChart(cid,days,series){
+  const c=document.getElementById(cid);
+  const maxVal=Math.max(...days.flatMap(d=>series.map(s=>d[s.key]||0)),1);
+  const gh=90;
+  c.innerHTML=days.map(d=>{
+    const bars=series.map((s,si)=>{
+      const val=d[s.key]||0;const h=Math.round((val/maxVal)*gh);
+      const w=Math.round(85/series.length);const left=Math.round(si*(100/series.length));
+      return `<div class="chart-bar" style="height:${h}px;width:${w}%;left:${left}%;background:${s.color}" title="${val}"></div>`;
+    }).join('');
+    const top=Math.max(...series.map(s=>d[s.key]||0));
+    return `<div class="chart-bar-col">${bars}<div class="chart-val">${top>0?top:''}</div><div class="chart-lbl">${d.label}</div></div>`;
+  }).join('');
+}
+
+function saveLog(){
+  const log={date:today,readMin:parseInt(document.getElementById('l-read').value)||0,projMin:parseInt(document.getElementById('l-proj').value)||0,exMin:parseInt(document.getElementById('l-ex').value)||0,pages:parseInt(document.getElementById('l-pages').value)||0,mood:parseInt(document.getElementById('l-mood').value)||7,sleep:parseFloat(document.getElementById('l-sleep').value)||7,music:document.getElementById('l-music').value};
+  logs=logs.filter(l=>l.date!==today);logs.push(log);sv('rpg2_logs',logs);
+  const xpGained=Math.round((log.readMin*1.5+log.projMin+log.exMin*.8)/3);
+  totalXP+=xpGained;sv('rpg2_xp',totalXP);
+  const lv=STAMINA[Math.min(readLv-1,5)];
+  if(logs.slice(-5).filter(l=>l.readMin>=lv.min).length>=5&&readLv<6){readLv++;sv('rpg2_rlv',readLv);showToast('READING LEVEL UP! → '+STAMINA[readLv-1].lbl);}
+  const nl=playerLevel();if(nl>prevLv){setTimeout(()=>triggerLvUp(nl),400);prevLv=nl;}
+  checkAchieves();renderStats();renderQuests();
+  renderBarChart('stat-chart',get7Days(),[{key:'readMin',color:'#534AB7'},{key:'projMin',color:'#0F6E56'},{key:'exMin',color:'#854F0B'}]);
+  showToast('+'+xpGained+' XP earned!');
+}
+
+function renderAchieves(){
+  document.getElementById('achieve-grid').innerHTML=ACHIEVEMENTS.map(a=>{
+    const done=unlockedAchieves.includes(a.id);
+    return `<div class="achieve ${done?'unlocked':'locked'}"><div class="achieve-icon" style="color:${done?'#FAC775':'#5050a0'}">${a.icon}</div><div class="achieve-name">${a.name}</div><div class="achieve-desc">${a.desc}</div></div>`;
+  }).join('');
+}
+
+function renderRead(){
+  document.getElementById('skill-tree').innerHTML=STAMINA.map((s,i)=>{
+    const done=i+1<readLv,cur=i+1===readLv;
+    return `<div class="s-step ${done?'done':cur?'cur':''}"><div class="s-num">${done?'V':s.level}</div><div class="s-lbl">${s.lbl}</div><div class="s-min">${s.min}min</div>${cur?'<span class="s-badge">NOW</span>':''}</div>`;
+  }).join('');
+  const row=document.getElementById('streak-row');row.innerHTML='';
+  const lv=STAMINA[Math.min(readLv-1,5)];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const key=d.toISOString().slice(0,10);
+    const log=logs.find(l=>l.date===key);
+    const done=log&&log.readMin>=lv.min;const isT=key===today;
+    const di=d.getDay()===0?6:d.getDay()-1;
+    const el=document.createElement('div');
+    el.className='s-day'+(done?' done':'')+(isT?' today':'');
+    el.textContent=DAYS[di];row.appendChild(el);
+  }
+}
+
+function renderGold(){
+  const m=today.slice(0,7);
+  const mt=txs.filter(t=>t.date.startsWith(m));
+  const inc=mt.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=mt.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const bal=inc-exp;
+  const fmt=v=>'฿'+Math.round(v).toLocaleString();
+  document.getElementById('g-inc').textContent=fmt(inc);
+  document.getElementById('g-exp').textContent=fmt(exp);
+  document.getElementById('g-bal').textContent=fmt(bal);
+  document.getElementById('g-bal').style.color=bal>=0?'var(--gold-l)':'var(--red-l)';
+  const list=document.getElementById('tx-list');
+  const recent=[...txs].reverse().slice(0,15);
+  if(!recent.length){list.innerHTML='<div style="font-size:10px;color:var(--txt3);text-align:center;padding:8px">NO TRANSACTIONS YET</div>';return;}
+  list.innerHTML=recent.map((t,i)=>`<div class="tx-item"><span class="tx-cat">${t.category}</span><span class="tx-note">${t.note||'—'}</span><span class="tx-amt ${t.type==='income'?'inc':'exp'}">${t.type==='income'?'+':'-'}฿${Math.round(t.amount).toLocaleString()}</span><span class="tx-del" onclick="delTx(${txs.length-1-i})">x</span></div>`).join('');
+}
+function addTx(){
+  const amt=parseFloat(document.getElementById('tx-amt').value)||0;
+  if(!amt)return showToast('ERROR: ใส่จำนวนเงิน');
+  txs.push({date:today,type:document.getElementById('tx-type').value,category:document.getElementById('tx-cat').value,amount:amt,note:document.getElementById('tx-note').value});
+  sv('rpg2_txs',txs);document.getElementById('tx-amt').value='';document.getElementById('tx-note').value='';
+  checkAchieves();renderGold();showToast('GOLD LOG ADDED!');
+}
+function delTx(i){txs.splice(i,1);sv('rpg2_txs',txs);renderGold();}
+
+function buildCtx(type){
+  const last7=get7Days();
+  const lv=STAMINA[Math.min(readLv-1,5)];
+  const m=today.slice(0,7);const mt=txs.filter(t=>t.date.startsWith(m));
+  const inc=mt.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=mt.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const ctx={readLv:`Lv${readLv} ${lv.lbl} (${lv.min}min target)`,last7,gold:{inc,exp,bal:inc-exp},xp:totalXP,playerLv:playerLevel(),achieves:unlockedAchieves,goals:'เน้นอ่านหนังสือเป็นหลัก ทำโปรเจครอง ออกกำลังกายทุกวัน ซ้อมดนตรีบางวัน'};
+  const p={all:`วิเคราะห์ชีวิตประจำวันแบบ RPG จากข้อมูล: ${JSON.stringify(ctx)} ตอบภาษาไทย สไตล์ RPG Oracle มี insight จริง 150 คำ`,read:`วิเคราะห์ reading progression: ${JSON.stringify(ctx)} แนะนำ level up ภาษาไทย 120 คำ`,gold:`วิเคราะห์ gold treasury: ${JSON.stringify(ctx)} ภาษาไทย 120 คำ`,routine:`วิเคราะห์ quest completion: ${JSON.stringify(ctx)} ภาษาไทย 120 คำ`};
+  return p[type]||p.all;
+}
+function setTerminal(txt){document.getElementById('terminal').innerHTML=txt+'<span class="t-cursor">_</span>';}
+async function runOracle(type){
+  const lb={all:'FULL SCAN',read:'READING',gold:'FINANCE',routine:'ROUTINE'};
+  setTerminal(`ORACLE v2.0 — ${lb[type]}\n<span class="t-prompt">&gt;</span> Scanning...\n`);
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:buildCtx(type)}]})});
+    const data=await res.json();
+    const txt=data.content?.find(b=>b.type==='text')?.text||'ERROR';
+    setTerminal(`ORACLE v2.0 — ${lb[type]}\n${'─'.repeat(32)}\n${txt}\n${'─'.repeat(32)}\n<span class="t-prompt">&gt;</span> Done.\n`);
+  }catch{setTerminal('ORACLE v2.0\n<span class="t-prompt">&gt;</span> ERROR: Connection failed.\n');}
+}
+async function askOracle(){
+  const q=document.getElementById('oracle-q').value.trim();if(!q)return;
+  setTerminal(`ORACLE v2.0\n<span class="t-prompt">&gt;</span> ${q}\n<span class="t-prompt">&gt;</span> Processing...\n`);
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:`ข้อมูล: reading Lv${readLv}, XP ${totalXP}, playerLv ${playerLevel()}. คำถาม: ${q} ตอบภาษาไทย กระชับ`}]})});
+    const data=await res.json();
+    const txt=data.content?.find(b=>b.type==='text')?.text||'ERROR';
+    setTerminal(`ORACLE v2.0\n<span class="t-prompt">&gt;</span> ${q}\n${'─'.repeat(32)}\n${txt}\n${'─'.repeat(32)}\n`);
+    document.getElementById('oracle-q').value='';
+  }catch{setTerminal('ORACLE v2.0\n<span class="t-prompt">&gt;</span> ERROR: Connection failed.\n');}
+}
+
+checkAchieves();renderQuests();renderStats();
+</script>
+</body>
+</html>
